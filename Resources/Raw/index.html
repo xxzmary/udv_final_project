@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мастерская</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6e2da;color:#30251f;font:16px/1.45 Arial,sans-serif}
+main{margin:auto;max-width:460px;min-height:100vh;background:#fffaf1;padding:22px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{font:bold 22px Georgia;color:#993e24;margin-bottom:24px}header span{font:13px Arial}
+nav{border-bottom:1px solid #d6c8b6;margin-bottom:24px}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0}
+button{font-weight:600;cursor:pointer;min-height:44px}
+nav button{flex:1;border-bottom:3px solid transparent}
+.active{border-color:#ad4324;color:#98391d}
+h1{font: bold 32px/1.1 Georgia;margin:16px 0}
+h2{font: bold 23px Georgia;margin:10px 0 5px}
+p{color:#635348;margin:10px 0 18px}
+.card{width:100%;text-align:left;margin:8px 0 18px;font-weight:400}
+svg{width:100%;border-radius:18px;display:block}
+small{font-size:14px;color:#655448}
+b{color:#914022;font-size:14px}
+.primary,input{width:100%;padding:14px;border-radius:14px;margin:8px 0}
+.primary{background:#993e24;color:white}
+input{background:white;border:1px solid #ad9f91}
+.back{color:#893b24;margin-bottom:12px}
+#error{color:#ad241a;margin:6px 0}
+</style>
+<main>
+<header>✳ Мастерская <span>Студия на Мира, 8</span></header>
+<nav><button onclick="go('list')">Афиша</button><button onclick="go('mine')">Мои записи</button></nav>
+<section id="screen"></section>
+</main>
+<script>
+const classes = [
+ {title:'Кружка из глины', time:'Сб, 11:00–13:00', seats:3, info:'Слепим кружку вручную и украсим её оттисками растений. После обжига кружку можно забрать в студии.'},
+ {title:'Город акварелью', time:'Сб, 15:00–16:30', seats:1, info:'Разберём, как смешивать краски и передавать свет. Нарисуем улицу по фотографии.'},
+ {title:'Букет из сухоцветов', time:'Вс, 12:00–13:30', seats:0, info:'Подберём растения по оттенкам и соберём небольшой букет для дома.'}
+];
+const bookings = new Map();
+const screenBox = document.getElementById('screen');
+const art = [
+ '<path fill="#913b23" d="M198 41h36a29 29 0 0 1 0 58h-36V87h36a17 17 0 0 0 0-34h-36z"/><path fill="#bd512c" d="M111 32h106v65q0 26-26 26h-54q-26 0-26-26z"/><ellipse cx="164" cy="32" rx="53" ry="10" fill="#743221"/><path stroke="#ffdb91" stroke-width="8" fill="none" d="M111 65q13 24 26 0t27 0 27 0 26 0"/>',
+ '<circle cx="238" cy="41" r="24" fill="#f9cf62"/><path fill="#386364" d="M0 120L95 52l116 70 77-52 72 46v24H0z"/><path fill="#fff1cc" d="M126 140V72l48-42 48 42v68z"/><path fill="#ab4629" d="M110 77l64-56 64 56zM160 140V93h28v47"/>',
+ '<path stroke="#45583f" stroke-width="5" d="M185 140L132 47m53 93 6-112m-6 112 53-85"/><g fill="#a23f25"><circle cx="132" cy="47" r="22"/><circle cx="238" cy="55" r="23"/></g><circle cx="191" cy="28" r="25" fill="#e7a534"/><path fill="#fff0c8" d="M133 86h100l-33 54h-35z"/>'
+];
+function picture(i){
+ return '<svg aria-hidden="true" viewBox="0 0 360 140" style="background:'+['#f4c49b','#bad8d9','#d4d9ad'][i]+'">'+art[i]+'</svg>';
+}
+function go(page,i=0,from='list'){
+ history.pushState({page,i,from},'');
+ render();
+}
+function action(label,code,style='primary'){
+ return '<button class="'+style+'" onclick="'+code+'">'+label+'</button>';
+}
+function render(){
+ const {page,i,from}=history.state;
+ const mine=page==='mine'||from==='mine';
+ document.querySelectorAll('nav button').forEach((b,k)=>b.className=k===Number(mine)?'active':'');
+ const c=classes[i];
+ let html=action('← Назад','history.back()','back');
+ if(page==='list'||page==='mine'){
+  html=mine?'<h1>Мои записи</h1>':'<h1>На выходных</h1><p>Бесплатные занятия для начинающих</p>';
+  if(mine&&!bookings.size)html+='<h2>Записей пока нет</h2><p>Выберите занятие в афише.</p>'+action('Открыть афишу',"go('list')");
+  classes.forEach((item,n)=>{
+   if(mine&&!bookings.has(n))return;
+   const status=bookings.has(n)?'Вы записаны':item.seats?'Свободно мест: '+item.seats:'Мест нет';
+   html+=action(picture(n)+'<h2>'+item.title+' →</h2><div class="row"><small>'+item.time+'</small><b>'+status+'</b></div>',"go('detail',"+n+",'"+page+"')",'card');
+  });
+ }else{
+  html+=picture(i)+'<h1>'+c.title+'</h1><strong>'+c.time+'</strong><p>Ул. Мира, 8, зал '+(i+1)+'</p>';
+  if(page==='cancel'&&bookings.has(i)){
+   html+='<h2>Отменить запись?</h2><p>Ваше место снова станет доступно.</p>'+action('Да, отменить','cancelBooking()')+action('Оставить запись','history.back()','back');
+  }else if(bookings.has(i)){
+   html+='<h2>Вы записаны</h2><p id="guest"></p>'+action('Мои записи',"go('mine')")+action('Отменить запись',"go('cancel',"+i+",'mine')",'back');
+  }else if(page==='form'&&c.seats){
+   html+='<form onsubmit="book(event)"><label>Имя участника<input id="guestName" placeholder="Например, Анна" maxlength="40"></label><div id="error" role="alert"></div><button class="primary">Подтвердить запись</button></form>';
+  }else{
+   html+='<p>'+c.info+' Все материалы выдаём на месте.</p>';
+   html+=c.seats?'<b>Свободно мест: '+c.seats+'</b>'+action('Записаться',"go('form',"+i+")"):'<h2>Мест нет</h2>'+action('Выбрать другое занятие',"go('list')");
+  }
+ }
+ screenBox.innerHTML=html;
+ const guest=document.getElementById('guest');
+ if(guest)guest.textContent='Участник: '+bookings.get(i);
+ window.scrollTo(0,0);
+}
+function book(event){
+ event.preventDefault();
+ const {i}=history.state;
+ const name=document.getElementById('guestName').value.trim();
+ if(!/^[а-яёa-z][а-яёa-z -]*[а-яёa-z]$/i.test(name)){
+  document.getElementById('error').textContent='Введите имя из двух или более букв.';
+  return;
+ }
+ if(classes[i].seats&&!bookings.has(i)){
+  bookings.set(i,name);
+  classes[i].seats--;
+ }
+ history.replaceState({page:'detail',i,from:'mine'},'');
+ render();
+}
+function cancelBooking(){
+ const {i}=history.state;
+ if(bookings.delete(i))classes[i].seats++;
+ history.replaceState({page:'mine',i:0},'');
+ render();
+}
+history.replaceState({page:'list',i:0},'');
+window.onpopstate=render;
+render();
+</script></html>
