@@ -64,7 +64,7 @@ function render(){
   if(mine&&!bookings.size)html+='<h2>Записей пока нет</h2><p>Выберите занятие в афише.</p>'+action('Открыть афишу',"go('list')");
   classes.forEach((item,n)=>{
    if(mine&&!bookings.has(n))return;
-   const status=bookings.has(n)?'Вы записаны':item.seats?'Свободно мест: '+item.seats:'Мест нет';
+   const status=bookings.has(n)?'Вы записаны · мест: '+item.seats:item.seats?'Свободно мест: '+item.seats:'Мест нет';
    html+=action(picture(n)+'<h2>'+item.title+' →</h2><div class="row"><small>'+item.time+'</small><b>'+status+'</b></div>',"go('detail',"+n+",'"+page+"')",'card');
   });
  }else{
@@ -72,7 +72,7 @@ function render(){
   if(page==='cancel'&&bookings.has(i)){
    html+='<h2>Отменить запись?</h2><p>Ваше место снова станет доступно.</p>'+action('Да, отменить','cancelBooking()')+action('Оставить запись','history.back()','back');
   }else if(bookings.has(i)){
-   html+='<h2>Вы записаны</h2><p id="guest"></p>'+action('Мои записи',"go('mine')")+action('Отменить запись',"go('cancel',"+i+",'mine')",'back');
+   html+='<h2>Вы записаны</h2><p id="guest"></p><b>Осталось мест: '+c.seats+'</b>'+action('Мои записи',"go('mine')")+action('Отменить запись',"go('cancel',"+i+",'mine')",'back');
   }else if(page==='form'&&c.seats){
    html+='<form onsubmit="book(event)"><label>Имя участника<input id="guestName" placeholder="Например, Анна" maxlength="40"></label><div id="error" role="alert"></div><button class="primary">Подтвердить запись</button></form>';
   }else{
@@ -97,8 +97,7 @@ function book(event){
   bookings.set(i,name);
   classes[i].seats--;
  }
- history.replaceState({page:'detail',i,from:'mine'},'');
- render();
+ history.back();
 }
 function cancelBooking(){
  const {i}=history.state;
